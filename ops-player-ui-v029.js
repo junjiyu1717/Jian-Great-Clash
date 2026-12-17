@@ -19,4 +19,26 @@ function coupon(){modal('<h2>쿠폰 등록</h2><input id="jopCoupon" maxlength="
 function ad(){modal('<h2>무료 광고 보상</h2><p>광고 서비스 연결 준비 중입니다. 실제 광고 시청 검증이 연동되면 활성화됩니다.</p><button disabled>현재 이용 불가</button>')}
 function inject(){const m=$('main');if(!m)return;if(tab==='units'||tab==='catalog'){const toolbar=m.querySelector('.v3-toolbar');if(toolbar&&!toolbar.querySelector('[data-jop="units"]')){const row=rowIn(toolbar,'units');addButton(row,window.jianFavoritesOnly?'★ 즐겨찾기만':'☆ 전체 보기',()=>{window.jianFavoritesOnly=!window.jianFavoritesOnly;page=0;render()});if(tab==='units')addButton(row,'프리셋',presets);else addButton(row,'적 도감',enemyBook)}}if(tab==='stages'){const head=m.querySelector('.v3-head');if(head&&!head.querySelector('[data-jop="events"]'))addButton(rowIn(head,'events'),'기간 한정',events)}if(tab==='more'&&!m.querySelector('[data-jop="more"]')){const row=rowIn(m,'more');for(const [label,fn] of [['쿠폰 등록',coupon],['친구 랭킹',rank],['편성 프리셋',presets],['적 도감',enemyBook],['기간 한정 스테이지',events],['무료 광고 보상 (준비 중)',ad]])addButton(row,label,fn)}}
 const oldRender=render;render=function(){const result=oldRender.apply(this,arguments);inject();return result};inject();
+
+const langRows=[
+['ko','한국어','언어','자동','이벤트 코인','기간 한정 스테이지','친구 랭킹','쿠폰 등록','적 도감','편성 프리셋','전투 시작','새로고침'],
+['en','English','Language','Automatic','Event coins','Limited-time stages','Friend ranking','Redeem coupon','Enemy catalog','Deck presets','Start battle','Refresh'],
+['ja','日本語','言語','自動','イベントコイン','期間限定ステージ','フレンドランキング','クーポン登録','敵図鑑','編成プリセット','戦闘開始','更新'],
+['zh-CN','简体中文','语言','自动','活动币','限时关卡','好友排名','兑换优惠码','敌人图鉴','阵容预设','开始战斗','刷新'],
+['zh-TW','繁體中文','語言','自動','活動幣','限時關卡','好友排名','兌換優惠碼','敵人圖鑑','陣容預設','開始戰鬥','重新整理'],
+['es','Español','Idioma','Automático','Monedas de evento','Niveles temporales','Clasificación de amigos','Canjear cupón','Catálogo de enemigos','Equipos guardados','Iniciar batalla','Actualizar'],
+['fr','Français','Langue','Automatique','Pièces événement','Niveaux temporaires','Classement des amis','Utiliser un coupon','Bestiaire','Équipes enregistrées','Lancer le combat','Actualiser'],
+['de','Deutsch','Sprache','Automatisch','Eventmünzen','Zeitlich begrenzte Level','Freundesrangliste','Gutschein einlösen','Gegnerlexikon','Teamvorlagen','Kampf starten','Aktualisieren'],
+['pt','Português','Idioma','Automático','Moedas de evento','Fases temporárias','Ranking de amigos','Resgatar cupom','Catálogo de inimigos','Equipes salvas','Iniciar batalha','Atualizar'],
+['ru','Русский','Язык','Автоматически','Монеты события','Временные уровни','Рейтинг друзей','Активировать купон','Каталог врагов','Наборы команды','Начать бой','Обновить'],
+['id','Indonesia','Bahasa','Otomatis','Koin acara','Level terbatas','Peringkat teman','Tukar kupon','Katalog musuh','Preset tim','Mulai pertempuran','Muat ulang'],
+['vi','Tiếng Việt','Ngôn ngữ','Tự động','Xu sự kiện','Màn giới hạn','Xếp hạng bạn bè','Đổi mã','Danh mục kẻ địch','Đội hình lưu sẵn','Bắt đầu trận','Làm mới'],
+['th','ไทย','ภาษา','อัตโนมัติ','เหรียญกิจกรรม','ด่านจำกัดเวลา','อันดับเพื่อน','แลกคูปอง','สารานุกรมศัตรู','ทีมที่บันทึก','เริ่มต่อสู้','รีเฟรช']];
+const detectLang=()=>{for(const l of navigator.languages||[navigator.language]){const v=l.toLowerCase();const k=v.startsWith('zh')?(/tw|hk|mo|hant/.test(v)?'zh-TW':'zh-CN'):v.split('-')[0];if(langRows.some(r=>r[0]===k))return k}return 'en'};
+let prefLang='auto';try{prefLang=localStorage.getItem('jian.language')||'auto'}catch{}
+const originalTexts=new WeakMap();
+function localize30(){const lang=langRows.find(r=>r[0]===(prefLang==='auto'?detectLang():prefLang))||langRows[1];document.documentElement.lang=lang[0];const m=$('main');if(!m)return;let bar=m.querySelector('#jianLang30');if(!bar){bar=document.createElement('div');bar.id='jianLang30';const label=document.createElement('span'),sel=document.createElement('select'),coins=document.createElement('span');bar.append(label,sel,coins);sel.add(new Option('Auto','auto'));for(const r of langRows)sel.add(new Option(r[1],r[0]));sel.value=prefLang;sel.onchange=()=>{prefLang=sel.value;try{localStorage.setItem('jian.language',prefLang)}catch{}localize30()};m.prepend(bar)}bar.children[0].textContent=lang[2]+' ';bar.children[1].options[0].text=lang[3];bar.children[2].textContent=' · '+lang[4]+': '+Number(p.eventCoins||0).toLocaleString(lang[0]);const dict=new Map(langRows[0].slice(4).map((v,i)=>[v,lang[i+4]]));for(const el of document.querySelectorAll('button,h2,h3')){if(el.children.length||bar.contains(el))continue;const key=originalTexts.get(el)||el.textContent.trim();if(dict.has(key)){originalTexts.set(el,key);el.textContent=dict.get(key)}}}
+const render30=render;render=function(){const v=render30.apply(this,arguments);localize30();return v};localize30();
+const obs30=new MutationObserver(()=>{obs30.disconnect();try{localize30()}finally{obs30.observe(document.body,{childList:true,subtree:true})}});obs30.observe(document.body,{childList:true,subtree:true});
+
 })();
