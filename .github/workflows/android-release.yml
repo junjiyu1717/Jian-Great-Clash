@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Prepare icon and upload signing
+      - name: Prepare icon and existing upload signing
         env:
           EXISTING_KEY: ${{ secrets.JIAN_UPLOAD_KEY_B64 }}
           EXISTING_PASS: ${{ secrets.JIAN_UPLOAD_PASSWORD }}
@@ -33,32 +33,33 @@ jobs:
           set -eu
           mkdir -p android/app/src/main/res/drawable-nodpi release
           unzip -p Jian_Render_Upload.zip brand-icon.webp > android/app/src/main/res/drawable-nodpi/jian_icon.webp
-          KEY="$RUNNER_TEMP/jian-upload.p12"
-          if [ -n "$EXISTING_KEY" ]; then
+          if [ -n "$EXISTING_KEY" ] && [ -n "$EXISTING_PASS" ]; then
+            KEY="$RUNNER_TEMP/jian-upload.p12"
             printf '%s' "$EXISTING_KEY" | base64 -d > "$KEY"
-            PASS="$EXISTING_PASS"
+            echo "::add-mask::$EXISTING_PASS"
+            echo "JIAN_KEYSTORE=$KEY" >> "$GITHUB_ENV"
+            echo "JIAN_KEYPASS=$EXISTING_PASS" >> "$GITHUB_ENV"
           else
-            PASS="$(openssl rand -hex 24)"
-            echo "::add-mask::$PASS"
-            keytool -genkeypair -alias upload -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore "$KEY" -storepass "$PASS" -keypass "$PASS" -dname "CN=Jian Great Clash Upload"
-            mkdir -p "$RUNNER_TEMP/key-backup"
-            cp "$KEY" "$RUNNER_TEMP/key-backup/upload.p12"
-            printf '%s' "$PASS" > "$RUNNER_TEMP/key-backup/password.txt"
-            tar -czf "$RUNNER_TEMP/key-backup.tar.gz" -C "$RUNNER_TEMP/key-backup" .
-            openssl rand -hex 32 > "$RUNNER_TEMP/encryption-pass"
-            openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/key-backup.tar.gz" -out release/upload-key-backup.enc -pass file:"$RUNNER_TEMP/encryption-pass"
-            openssl pkeyutl -encrypt -pubin -inkey android/recovery-public.pem -in "$RUNNER_TEMP/encryption-pass" -out release/backup-password.rsa -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+            echo "::warning::Existing upload key not configured; producing unsigned AAB and test APK only."
           fi
-          echo "::add-mask::$PASS"
-          echo "JIAN_KEYSTORE=$KEY" >> "$GITHUB_ENV"
-          echo "JIAN_KEYPASS=$PASS" >> "$GITHUB_ENV"
-      - name: Build and verify signed AAB
+      - name: Build APK and AAB
         run: |
-          gradle -p android :app:bundleRelease --no-daemon
-          cp android/app/build/outputs/bundle/release/app-release.aab release/Jian-Great-Clash-v028.aab
-          jarsigner -verify release/Jian-Great-Clash-v028.aab
+          set -eu
+          if [ -n "${JIAN_KEYSTORE:-}" ]; then
+            gradle -p android :app:bundleRelease :app:assembleRelease --no-daemon
+            cp android/app/build/outputs/bundle/release/app-release.aab release/Jian-Great-Clash-v029.aab
+            cp android/app/build/outputs/apk/release/app-release.apk release/Jian-Great-Clash-v029.apk
+            jarsigner -verify release/Jian-Great-Clash-v029.aab
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose release/Jian-Great-Clash-v029.apk
+          else
+            gradle -p android :app:bundleRelease :app:assembleDebug --no-daemon
+            cp android/app/build/outputs/bundle/release/app-release.aab release/Jian-Great-Clash-v029-UNSIGNED.aab
+            cp android/app/build/outputs/apk/debug/app-debug.apk release/Jian-Great-Clash-v029-TEST.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose release/Jian-Great-Clash-v029-TEST.apk
+            printf '%s\n' 'Existing upload key was not configured. AAB requires signing before Google Play upload; test APK may not update an existing installation.' > release/SIGNING-STATUS.txt
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Jian-Play-release-v028
+          name: Jian-Play-release-v029
           path: release/
           retention-days: 30
