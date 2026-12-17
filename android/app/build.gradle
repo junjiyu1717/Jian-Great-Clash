@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.junjiyu.jiangreatclash'
  compileSdk 36
- defaultConfig { applicationId 'com.junjiyu.jiangreatclash'; minSdk 26; targetSdk 36; versionCode 29; versionName '0.29' }
+ defaultConfig { applicationId 'com.junjiyu.jiangreatclash'; minSdk 26; targetSdk 36; versionCode 30; versionName '0.30' }
  signingConfigs { release { if (System.getenv('JIAN_KEYSTORE')) { storeFile file(System.getenv('JIAN_KEYSTORE')); storePassword System.getenv('JIAN_KEYPASS'); keyAlias 'upload'; keyPassword System.getenv('JIAN_KEYPASS') } } }
  buildTypes { release { if (System.getenv('JIAN_KEYSTORE')) signingConfig signingConfigs.release; minifyEnabled false } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
