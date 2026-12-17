@@ -1,0 +1,60 @@
+name: Android release candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Prepare icon and upload signing
+        env:
+          EXISTING_KEY: ${{ secrets.JIAN_UPLOAD_KEY_B64 }}
+          EXISTING_PASS: ${{ secrets.JIAN_UPLOAD_PASSWORD }}
+        run: |
+          set -eu
+          mkdir -p android/app/src/main/res/drawable-nodpi release
+          unzip -p Jian_Render_Upload.zip brand-icon.webp > android/app/src/main/res/drawable-nodpi/jian_icon.webp
+          KEY="$RUNNER_TEMP/jian-upload.p12"
+          if [ -n "$EXISTING_KEY" ]; then
+            printf '%s' "$EXISTING_KEY" | base64 -d > "$KEY"
+            PASS="$EXISTING_PASS"
+          else
+            PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -alias upload -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore "$KEY" -storepass "$PASS" -keypass "$PASS" -dname "CN=Jian Great Clash Upload"
+            mkdir -p "$RUNNER_TEMP/key-backup"
+            cp "$KEY" "$RUNNER_TEMP/key-backup/upload.p12"
+            printf '%s' "$PASS" > "$RUNNER_TEMP/key-backup/password.txt"
+            tar -czf "$RUNNER_TEMP/key-backup.tar.gz" -C "$RUNNER_TEMP/key-backup" .
+            openssl rand -hex 32 > "$RUNNER_TEMP/encryption-pass"
+            openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/key-backup.tar.gz" -out release/upload-key-backup.enc -pass file:"$RUNNER_TEMP/encryption-pass"
+            openssl pkeyutl -encrypt -pubin -inkey android/recovery-public.pem -in "$RUNNER_TEMP/encryption-pass" -out release/backup-password.rsa -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          fi
+          echo "::add-mask::$PASS"
+          echo "JIAN_KEYSTORE=$KEY" >> "$GITHUB_ENV"
+          echo "JIAN_KEYPASS=$PASS" >> "$GITHUB_ENV"
+      - name: Build and verify signed AAB
+        run: |
+          gradle -p android :app:bundleRelease --no-daemon
+          cp android/app/build/outputs/bundle/release/app-release.aab release/Jian-Great-Clash-v028.aab
+          jarsigner -verify release/Jian-Great-Clash-v028.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jian-Play-release-v028
+          path: release/
+          retention-days: 30
