@@ -1,14 +1,12 @@
-name: Android release candidate
+name: Build installable Android package
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-release.yml'
+    branches: [android-install-v028]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  bundle:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +14,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android SDK 36
+      - name: Prepare SDK
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -1); fi
@@ -25,40 +23,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Prepare icon and upload signing
-        env:
-          EXISTING_KEY: ${{ secrets.JIAN_UPLOAD_KEY_B64 }}
-          EXISTING_PASS: ${{ secrets.JIAN_UPLOAD_PASSWORD }}
+      - name: Build unsigned APK for local signing
         run: |
-          set -eu
-          mkdir -p android/app/src/main/res/drawable-nodpi release
+          mkdir -p android/app/src/main/res/drawable-nodpi output
           unzip -p Jian_Render_Upload.zip brand-icon.webp > android/app/src/main/res/drawable-nodpi/jian_icon.webp
-          KEY="$RUNNER_TEMP/jian-upload.p12"
-          if [ -n "$EXISTING_KEY" ]; then
-            printf '%s' "$EXISTING_KEY" | base64 -d > "$KEY"
-            PASS="$EXISTING_PASS"
-          else
-            PASS="$(openssl rand -hex 24)"
-            echo "::add-mask::$PASS"
-            keytool -genkeypair -alias upload -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore "$KEY" -storepass "$PASS" -keypass "$PASS" -dname "CN=Jian Great Clash Upload"
-            mkdir -p "$RUNNER_TEMP/key-backup"
-            cp "$KEY" "$RUNNER_TEMP/key-backup/upload.p12"
-            printf '%s' "$PASS" > "$RUNNER_TEMP/key-backup/password.txt"
-            tar -czf "$RUNNER_TEMP/key-backup.tar.gz" -C "$RUNNER_TEMP/key-backup" .
-            openssl rand -hex 32 > "$RUNNER_TEMP/encryption-pass"
-            openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$RUNNER_TEMP/key-backup.tar.gz" -out release/upload-key-backup.enc -pass file:"$RUNNER_TEMP/encryption-pass"
-            openssl pkeyutl -encrypt -pubin -inkey android/recovery-public.pem -in "$RUNNER_TEMP/encryption-pass" -out release/backup-password.rsa -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
-          fi
-          echo "::add-mask::$PASS"
-          echo "JIAN_KEYSTORE=$KEY" >> "$GITHUB_ENV"
-          echo "JIAN_KEYPASS=$PASS" >> "$GITHUB_ENV"
-      - name: Build and verify signed AAB
-        run: |
-          gradle -p android :app:bundleRelease --no-daemon
-          cp android/app/build/outputs/bundle/release/app-release.aab release/Jian-Great-Clash-v028.aab
-          jarsigner -verify release/Jian-Great-Clash-v028.aab
+          gradle -p android :app:assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk output/
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Jian-Play-release-v028
-          path: release/
-          retention-days: 30
+          name: Jian-unsigned-install-v028
+          path: output/
+          retention-days: 7
