@@ -34,4 +34,16 @@ function localize30(){const lang=langRows.find(r=>r[0]===(prefLang==='auto'?dete
 const render30=render;render=function(){const v=render30.apply(this,arguments);localize30();return v};localize30();
 const obs30=new MutationObserver(()=>{obs30.disconnect();try{localize30()}finally{obs30.observe(document.body,{childList:true,subtree:true})}});obs30.observe(document.body,{childList:true,subtree:true});
 
+
+/* v030 catalog localization: only public game definitions are sent for translation. */
+const publicPhrases30=new Set();
+function collectPublic30(v){if(typeof v==='string'){if(/[가-힣]/.test(v)&&v.length<=1000)publicPhrases30.add(v.trim());}else if(v&&typeof v==='object'){for(const x of Object.values(v))collectPublic30(x)}}
+collectPublic30(D);
+const translated30=new Map(), queued30=new Set(), jobs30=[];let busy30=0;
+function pumpPublic30(){while(busy30<2&&jobs30.length){const [key,source,locale]=jobs30.shift();busy30++;fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl='+locale+'&dt=t&q='+encodeURIComponent(source),{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error('translation unavailable');return r.json()}).then(j=>{const value=j[0].map(x=>x[0]).join('');if(value){translated30.set(key,value);try{localStorage.setItem('jian.public.translation.'+key,value)}catch{}scanPublic30()}}).catch(()=>{}).finally(()=>{busy30--;pumpPublic30()})}}
+function publicTranslate30(source,locale){if(locale==='ko'||!publicPhrases30.has(source.trim()))return source;const key=locale+'|'+source.trim();let value=translated30.get(key);if(!value)try{value=localStorage.getItem('jian.public.translation.'+key)}catch{}if(value)return source.replace(source.trim(),value);if(!queued30.has(key)){queued30.add(key);jobs30.push([key,source.trim(),locale]);pumpPublic30()}return source}
+const publicNodes30=new WeakMap();
+function scanPublic30(){const locale=prefLang==='auto'?detectLang():prefLang;if(!['ko','en','es','pt'].includes(locale))return;for(const root of [document.getElementById('main'),document.getElementById('modalInner')]){if(!root)continue;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){if(node.parentElement?.closest('script,style,input,textarea,select,[contenteditable],#jianLang30'))continue;let record=publicNodes30.get(node);if(!record||record.last!==node.data)record={source:node.data};const value=publicTranslate30(record.source,locale);record.last=value;publicNodes30.set(node,record);if(node.data!==value)node.data=value}}}
+const publicObserver30=new MutationObserver(scanPublic30);publicObserver30.observe(document.body,{subtree:true,childList:true,characterData:true});document.addEventListener('change',e=>{if(e.target.closest('#jianLang30'))scanPublic30()});scanPublic30();
+
 })();
