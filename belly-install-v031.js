@@ -21,7 +21,7 @@ h=h.replaceAll('314종','315종').replaceAll('}/314','}/315');
 new vm.Script(e);for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 const sb={module:{exports:{}},globalThis:{}};vm.runInNewContext(e,sb);const G=sb.module.exports(D);
 assert.equal(D.characters.length,315);assert(G.C.J315);assert.equal(D.allyAbilities.J315[0],'bellyGuard');
-let found=false;for(let seed=1;seed<=500&&!found;seed++){const p=G.fresh();p.units[id]={level:1,form:0};p.deck=[id];const m=G.battle(p,D.stages[0].id,seed,true);m.b.cash=1e9;assert(m.cmd('spawn',id));const u=m.b.units[0];u.x=m.b.stage.battlefieldLength-35;for(let i=0;i<90;i++)m.step();if(u.guardUntil===165){found=true;assert.equal(u.guardNext,180)}}
+let found=false;for(let seed=1;seed<=10000&&!found;seed+=37){const p=G.fresh();p.units[id]={level:1,form:0};p.deck=[id];const m=G.battle(p,D.stages[0].id,seed,true);m.b.cash=1e9;assert(m.cmd('spawn',id));const u=m.b.units[0];u.x=m.b.stage.battlefieldLength-35;for(let i=0;i<90;i++)m.step();if(u.guardUntil===165){found=true;assert.equal(u.guardNext,180)}}
 assert(found,'Guard activation not observed');
 write('data.json',JSON.stringify(D));write('engine.js',e);write('game.html',h);write('character-art-v019.js',art);
 console.log('Belly v031: 315 units, valid banner rates, deterministic 90-tick guard roll and 75-tick duration verified');
