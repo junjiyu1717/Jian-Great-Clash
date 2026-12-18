@@ -3,6 +3,9 @@ on:
   push:
     paths: ['balance-v101.js','polish-v103.js','content-v110.js','performance-v111.js','battle-v112.js','raid-v113.js','pass-v114.js','coop-v120.js','coop-battle-v121.js','menu-v122.js','.github/workflows/game-v103.yml']
   workflow_dispatch:
+concurrency:
+  group: jian-package-main
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -76,4 +79,4 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Jian_Render_Upload.zip
-          git diff --cached --quiet || (git commit -m 'Package tested game v1.1.0' && git push)
+          git diff --cached --quiet || (git commit -m 'Package tested game v1.2.2' && git push)
