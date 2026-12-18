@@ -13,5 +13,7 @@ jobs:
       - run: |
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
           cd /tmp/jian
-          sed -n '1,240p' server.js
+          sed -n '1,260p' srvold.js
+          cat notice-ui.js
+          cat session-install-v017.js
           grep -oE '.{0,180}async function action.{0,1200}' game.html | head -c 4000
