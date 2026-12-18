@@ -1,0 +1,54 @@
+name: Package performance v033
+on:
+  push:
+    paths:
+      - '.github/workflows/performance-v033.yml'
+      - 'performance-install-v033.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir /tmp/jian-storage
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian-storage
+          cp performance-install-v033.js ops-v029.js /tmp/jian-storage/
+          cd /tmp/jian-storage
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('server.js')
+          s=p.read_text()
+          a="require('./storage-install-v032.js');"
+          assert a in s
+          s=s.replace(a,a+"\nrequire('./performance-install-v033.js');")
+          p.write_text(s)
+          PY
+          node --check server.js
+          node --check performance-install-v033.js
+          npm install --omit=dev --ignore-scripts
+          # Execute full startup against no database; all installers must finish first.
+          timeout 45 env PGHOST=invalid PGUSER=invalid PGPASSWORD=invalid node server.js > /tmp/storage-test.log 2>&1 || true
+          cat /tmp/storage-test.log
+          grep -q 'Storage v032 tests passed' /tmp/storage-test.log
+          grep -q 'Performance v033 syntax and anchors passed' /tmp/storage-test.log
+          grep -q 'Database configuration incomplete' /tmp/storage-test.log
+          cd "$GITHUB_WORKSPACE"
+          # Package pristine inputs, not the mutated startup files.
+          mkdir /tmp/jian-package
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian-package
+          cp performance-install-v033.js ops-v029.js /tmp/jian-package/
+          cp /tmp/jian-storage/server.js /tmp/jian-package/server.js
+          cd /tmp/jian-package
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Jian_Render_Upload.zip
+          git commit -m 'Package verified mobile performance v0.33'
+          git push
