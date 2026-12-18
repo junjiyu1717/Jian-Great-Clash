@@ -1,0 +1,31 @@
+name: Web release v1.0.0
+on:
+  push:
+    paths: ['web-release-v100.js','.github/workflows/web-release-v100.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir /tmp/jian
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cp web-release-v100.js /tmp/jian/
+          cd /tmp/jian
+          node --check web-release-v100.js
+          node web-release-v100.js
+          node --check srvold.js
+          grep -q 'v1.0.0' release.html
+          node -e "const m=JSON.parse(require('fs').readFileSync('manifest.webmanifest'));if(m.display!=='standalone'||m.start_url!=='/game')process.exit(1)"
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Jian_Render_Upload.zip
+          git diff --cached --quiet || (git commit -m 'Package official web release v1.0.0' && git push)
