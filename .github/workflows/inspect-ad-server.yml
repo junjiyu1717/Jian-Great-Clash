@@ -13,11 +13,10 @@ jobs:
       - run: |
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
           cd /tmp/jian
-          cat battle-fx-v025.js
           python - <<'PY'
           from pathlib import Path
-          s=Path('game.html').read_text()
-          for a in ['function draw','function battle','function fx','function artSvg','requestAnimationFrame','b.effects']:
-              i=s.find(a)
-              if i>=0: print(a,s[max(0,i-100):i+5000])
+          s=Path('engine.js').read_text()
+          for a in ['function fresh','function apply','function reward']:
+              i=s.index(a);print(s[i:i+9000])
           PY
+          ls *ops* *score* *energy*
