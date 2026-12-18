@@ -13,5 +13,7 @@ jobs:
       - run: |
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
           cd /tmp/jian
-          cat world-balance-v022.js ally-balance-v081.js rare-balance-v082.js
-          node -e 'const d=require("./data.json");for(const [k,v] of Object.entries(d))console.log(k,JSON.stringify(Array.isArray(v)?v.slice(0,2):Object.entries(v||{}).slice(0,2)).slice(0,3500))'
+          ls *perf* *store* *battle*fx* || true
+          cat postgres-store.js pg-originstore.js
+          tail -c 16000 srvold.js
+          cat *perf*v03*.js || true
