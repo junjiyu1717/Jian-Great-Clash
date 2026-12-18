@@ -24,8 +24,10 @@ jobs:
           from pathlib import Path
           p=Path('server.js')
           s=p.read_text()
-          a="require('./storage-install-v032.js');"
-          assert a in s
+          import re
+          matches=list(re.finditer(r"(?m)^.*require\(['\"]\./loading-v021\.js['\"]\).*;[ \t]*$",s))
+          assert len(matches)==1, 'Loading installer anchor missing'
+          a=matches[0].group()
           s=s.replace(a,a+"\nrequire('./performance-install-v033.js');")
           p.write_text(s)
           PY
