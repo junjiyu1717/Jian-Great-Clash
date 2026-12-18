@@ -1,0 +1,54 @@
+name: Game v1.0.3
+on:
+  push:
+    paths: ['balance-v101.js','polish-v103.js','.github/workflows/game-v103.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir /tmp/jian
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cp balance-v101.js polish-v103.js /tmp/jian/
+          cd /tmp/jian
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('server.js')
+          s=p.read_text()
+          a="delete require.cache[require.resolve('./engine.js')]"
+          assert a in s
+          if "require('./balance-v101.js')" not in s:
+              s=s.replace(a,"require('./balance-v101.js');require('./polish-v103.js');"+a)
+          p.write_text(s)
+          PY
+          node --check server.js
+          node --check balance-v101.js
+          node --check polish-v103.js
+          zip -q -r /tmp/jian-v103.zip .
+          npm install --omit=dev --ignore-scripts
+          timeout 90 env PGHOST=invalid PGUSER=invalid PGPASSWORD=invalid node server.js > /tmp/start.log 2>&1 || true
+          cat /tmp/start.log
+          grep -q 'Balance v1.0.1' /tmp/start.log
+          ! grep -q 'AssertionError' /tmp/start.log
+          node - <<'JS'
+          const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
+          assert(d.balanceV101);
+          for(const id of ['S0001','S0002','S0003','S0004','S0005','S0010']){
+            const m=G.battle(G.fresh(),id,123);
+            while(!m.b.result&&m.b.tick<27000){if(m.b.tick%15===0){for(const x of ['J002','J003','J001'])m.cmd('spawn',x);if(m.b.cannon>=1)m.cmd('cannon')}m.step()}
+            assert.equal(m.b.result,'win',id);
+          }
+          JS
+          cd "$GITHUB_WORKSPACE"
+          cp /tmp/jian-v103.zip Jian_Render_Upload.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Jian_Render_Upload.zip
+          git diff --cached --quiet || (git commit -m 'Package tested game v1.0.3' && git push)
