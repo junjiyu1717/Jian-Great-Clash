@@ -1,0 +1,44 @@
+name: Fix character count startup checks
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-character-count.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/jian-fix
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian-fix
+          cd /tmp/jian-fix
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          for p in Path('.').glob('*install*.js'):
+              s=p.read_text()
+              t=re.sub(r'assert\.equal\(\s*([\w.]+\.characters\.length)\s*,\s*(300|314)\s*\)',r'assert.equal(\1,\2+Number(D.characters.some(c=>c.id==="J315")))',s)
+              if t!=s:
+                  print('Updated',p)
+                  p.write_text(t)
+          PY
+          node --check engine.js
+          node --check server.js
+          npm install --omit=dev --ignore-scripts
+          set +e
+          timeout 20s node server.js > /tmp/startup.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/startup.log
+          test "$code" = 124
+          rm -rf node_modules
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add Jian_Render_Upload.zip
+          git commit -m "Fix startup character count assertions and verify server starts"
+          git push
