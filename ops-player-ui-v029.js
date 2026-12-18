@@ -52,3 +52,5 @@ function scanPublic30(){const locale=prefLang==='auto'?detectLang():prefLang;if(
 const publicObserver30=new MutationObserver(scanPublic30);publicObserver30.observe(document.body,{subtree:true,childList:true,characterData:true});document.addEventListener('change',e=>{if(e.target.closest('#jianLang30'))scanPublic30()});scanPublic30();
 
 })();
+// Route legacy enemy catalog controls to the illustrated catalog.
+document.addEventListener('click',function(ev){const b=ev.target.closest('button');if(!b)return;if(['적군 정보','적 캐릭터 도감','적 도감'].includes(b.textContent.trim())){ev.preventDefault();ev.stopImmediatePropagation();enemyBook()}},true);
