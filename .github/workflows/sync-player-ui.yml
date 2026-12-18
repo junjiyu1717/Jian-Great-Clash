@@ -1,0 +1,39 @@
+name: Sync player UI into deployment archive
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-player-ui.yml'
+      - 'ops-player-ui-v029.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/jian-ui
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian-ui
+          node --check ops-player-ui-v029.js
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('/tmp/jian-ui')
+          p=root/'game.html'
+          h=p.read_text()
+          js=Path('ops-player-ui-v029.js').read_text()
+          h=re.sub(r'<script\b[^>]*>[\s\S]*?</script>',lambda m: '' if 'function enemyBook()' in m.group() and 'function inject()' in m.group() else m.group(),h)
+          assert '</body>' in h
+          h=h.replace('</body>','<script id="jian-player-ui">'+js.replace('</script','<\\/script')+'</script></body>')
+          p.write_text(h)
+          (root/'ops-player-ui-v029.js').write_text(js)
+          assert h.count('function enemyBook()')==1
+          PY
+          cd /tmp/jian-ui
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add Jian_Render_Upload.zip
+          git diff --cached --quiet || (git commit -m "Sync current player UI into actual Render archive" && git push)
