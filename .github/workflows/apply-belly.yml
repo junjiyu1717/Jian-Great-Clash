@@ -1,0 +1,29 @@
+name: Apply belly character update
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-belly.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/jian
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cp patch-belly.cjs /tmp/jian/
+          cd /tmp/jian
+          node patch-belly.cjs
+          node --check engine.js
+          node -e "const d=require('./data.json');if(!d.characters.some(c=>c.id==='J315'))throw Error('missing');require('./engine.js')(d)"
+          rm patch-belly.cjs
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add Jian_Render_Upload.zip
+          git commit -m "Apply belly guard and status icons to server archive"
+          git push
