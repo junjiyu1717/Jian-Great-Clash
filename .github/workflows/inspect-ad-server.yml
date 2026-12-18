@@ -15,8 +15,8 @@ jobs:
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
-          s=Path('engine.js').read_text()
-          for a in ['function fresh','function apply','function reward']:
-              i=s.index(a);print(s[i:i+9000])
+          s=Path('game.html').read_text()
+          for a in ['function paint','function drawHero','function battle','function start','function loop']:
+              i=s.find(a);print(a, s[i:i+6500] if i>=0 else 'missing')
           PY
           ls *ops* *score* *energy*
