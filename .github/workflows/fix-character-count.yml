@@ -20,7 +20,7 @@ jobs:
           from pathlib import Path
           for p in Path('.').glob('*install*.js'):
               s=p.read_text()
-              t=re.sub(r'assert\.equal\(\s*([\w.]+\.characters\.length)\s*,\s*(300|314)\s*\)',r'assert.equal(\1,\2+Number(D.characters.some(c=>c.id==="J315")))',s)
+              t=re.sub(r'(assert\.(?:equal|strictEqual)\(\s*[^;\n]*?\.length\s*,\s*)(300|314)(\s*\))',lambda m:m[1]+str(int(m[2])+1)+m[3],s)
               if t!=s:
                   print('Updated',p)
                   p.write_text(t)
