@@ -1,0 +1,22 @@
+name: Inspect summon and inventory integration
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-storage.yml'
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cd /tmp/jian
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          for name in ['engine.js','server.js','game.html']:
+              s=Path(name).read_text()
+              print('FILE',name)
+              for m in list(re.finditer(r'function\s+\w*(?:draw|summon|profile|upgrade|action|inventory|storage)\w*\s*\(|case\s+["\x27](?:draw|upgrade)["\x27]|type\s*===\s*["\x27]draw["\x27]',s,re.I))[:35]:
+                  print(s[max(0,m.start()-100):m.start()+1600])
+          PY
