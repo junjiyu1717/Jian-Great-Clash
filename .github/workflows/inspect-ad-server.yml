@@ -13,6 +13,5 @@ jobs:
       - run: |
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
           cd /tmp/jian
-          tail -n 30 srvold.js
-          cat postgres-store.js
-          grep -oE '.{0,180}async function action.{0,1200}' game.html | head -c 4000
+          cat world-balance-v022.js ally-balance-v081.js rare-balance-v082.js
+          node -e 'const d=require("./data.json");for(const [k,v] of Object.entries(d))console.log(k,JSON.stringify(Array.isArray(v)?v.slice(0,2):Object.entries(v||{}).slice(0,2)).slice(0,3500))'
