@@ -1,0 +1,17 @@
+name: Inspect ad reward integration
+on:
+  push:
+    paths: ['.github/workflows/inspect-ad-server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cd /tmp/jian
+          grep -nE 'app\.(post|get)|async function|function.*(auth|save|player)|G\.apply|CREATE TABLE' server.js | cut -c1-500
+          grep -oE '.{0,180}async function action.{0,1200}' game.html | head -c 4000
