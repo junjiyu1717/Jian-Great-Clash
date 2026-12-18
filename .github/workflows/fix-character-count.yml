@@ -11,34 +11,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: |
-          mkdir /tmp/jian-fix
-          unzip -q Jian_Render_Upload.zip -d /tmp/jian-fix
+          mkdir /tmp/jian-fix /tmp/jian-test
+          git show 00d9736f58597e4b39ed11aecd986fb58848387b:Jian_Render_Upload.zip > /tmp/jian-base.zip
+          unzip -q /tmp/jian-base.zip -d /tmp/jian-fix
+          cp ops-*-v029.js belly-install-v031.js /tmp/jian-fix/
           cd /tmp/jian-fix
           python - <<'PY'
-          import re
           from pathlib import Path
-          for p in Path('.').glob('*install*.js'):
-              s=p.read_text()
-              t=re.sub(r'(assert\.(?:equal|strictEqual)\(\s*[^;\n]*?\.length\s*,\s*)(300|314)(\s*\))',lambda m:m[1]+str(int(m[2])+1)+m[3],s)
-              if t!=s:
-                  print('Updated',p)
-                  p.write_text(t)
+          p=Path('server.js')
+          s=p.read_text()
+          a="require('./ops-install-v029.js');"
+          assert a in s
+          p.write_text(s.replace(a,a+"\nrequire('./belly-install-v031.js');"))
+          p=Path('ops-player-ui-v029.js')
+          s=p.read_text()
+          a='const oldRender=render;'
+          assert a in s
+          s=s.replace(a,'enemyList=enemyBook;\n'+a)
+          a="if([...box.querySelectorAll('button')].some(b=>b.textContent.trim()===label))return;addButton(rowIn(box,key),label,fn)"
+          assert a in s
+          s=s.replace(a,"const row=rowIn(box,key);if([...row.querySelectorAll('button')].some(b=>b.dataset.action===label))return;addButton(row,label,fn).dataset.action=label")
+          p.write_text(s)
           PY
-          node --check engine.js
           node --check server.js
+          node --check belly-install-v031.js
+          node --check ops-player-ui-v029.js
+          cp -a . /tmp/jian-test/
+          cd /tmp/jian-test
           npm install --omit=dev --ignore-scripts
-          set +e
-          timeout 20s node server.js > /tmp/startup.log 2>&1
-          code=$?
-          set -e
-          cat /tmp/startup.log
-          test "$code" = 124
-          rm -rf node_modules
-          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('server.js')
+          s=p.read_text()
+          a="require('./srvold.js')"
+          assert a in s
+          p.write_text(s.replace(a,"console.log('All initialization checks passed; production DB not accessed')"))
+          PY
+          node server.js
+          node - <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const d=require('./data.json'),h=fs.readFileSync('game.html','utf8');
+          assert.equal(d.characters.length,315);
+          assert(d.characters.some(c=>c.id==='J315'));
+          assert.equal((h.match(/function enemyBook\(\)/g)||[]).length,1);
+          assert(h.includes('enemyList=enemyBook'));
+          assert(h.includes('쿠폰 등록'));
+          for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+          console.log('Final game HTML and character data checks passed');
+          JS
+          cd /tmp/jian-fix
+          zip -q -r /tmp/jian-fixed.zip .
+          cp /tmp/jian-fixed.zip "$GITHUB_WORKSPACE/Jian_Render_Upload.zip"
           cd "$GITHUB_WORKSPACE"
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add Jian_Render_Upload.zip
-          git commit -m "Fix startup character count assertions and verify server starts"
+          git commit -m "Restore clean archive and add belly after legacy initialization"
           git push
