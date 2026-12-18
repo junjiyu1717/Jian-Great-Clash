@@ -12,11 +12,11 @@ jobs:
       - run: |
           mkdir -p /tmp/jian-source
           unzip -q Jian_Render_Upload.zip -d /tmp/jian-source
-          find /tmp/jian-source -maxdepth 2 -type f | head -100
+          cd /tmp/jian-source
+          sed -n '1,80p' server.js
+          sed -n '1,22p' art-install-v019.js | cut -c1-1200
+          grep -nE '300|314' *install*.js | cut -c1-500 | head -60
       - uses: actions/upload-artifact@v4
         with:
-          name: game-engine-source
-          path: |
-            /tmp/jian-source/**/engine.js
-            /tmp/jian-source/**/game.html
-            /tmp/jian-source/**/data.json
+          name: full-game-source
+          path: Jian_Render_Upload.zip
