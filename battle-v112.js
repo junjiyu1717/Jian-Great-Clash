@@ -1,0 +1,8 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');const p=__dirname+'/game.html';let h=fs.readFileSync(p,'utf8');if(h.includes('jian-fx112'))return;
+const script=`<script id="jian-fx112">(()=>{
+const original=drawHero,oldPaint=paint;
+drawHero=function(ctx,c,x,y,size,t,flip=false,form=0,attack=false,hit=false){ctx.save();ctx.translate(x,y);if(attack){const f=c.family,dir=flip?-1:1;ctx.translate(dir*(/사격|광선/.test(f)?-5:/돌진|격투/.test(f)?12:3),/마법|폭발/.test(f)?-8:0);ctx.rotate(dir*(/검격|찌르기/.test(f)?.12:.035));}if(hit)ctx.globalAlpha=.72;original(ctx,c,0,0,size,t,flip,form,attack,hit);ctx.restore()};
+paint=function(){oldPaint();if(!match)return;const cv=$('battleCanvas'),r=cv.getBoundingClientRect(),b=match.b;if(!r.width)return;const g=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);g.save();g.setTransform(dpr,0,0,dpr,0,0);for(const e of b.effects.slice(-24)){const a=(b.time-e.time)/.45;if(a<0||a>1)continue;const x=e.x/b.stage.battlefieldLength*r.width,y=r.height*.65;g.globalAlpha=(1-a)*.7;g.strokeStyle=e.color||'#fff';g.lineWidth=2;for(let i=0;i<5;i++){const t=i*Math.PI*2/5;g.beginPath();g.moveTo(x+Math.cos(t)*a*12,y+Math.sin(t)*a*12);g.lineTo(x+Math.cos(t)*(8+a*28),y+Math.sin(t)*(8+a*28));g.stroke()}if(/폭발|마법|광선/.test(e.family)){g.beginPath();g.arc(x,y,5+a*24,0,Math.PI*2);g.stroke()}}g.restore()};
+})();</script>`;
+assert(h.includes('</body>'));h=h.replace('</body>',script+'</body>');for(const m of h.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc\s*=|type=["']application\/json/.test(m[1]))new vm.Script(m[2]);fs.writeFileSync(p,h);console.log('Battle FX v1.1.2 syntax passed');
