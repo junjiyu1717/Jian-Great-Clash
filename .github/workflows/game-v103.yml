@@ -1,7 +1,7 @@
 name: Game v1.1.0 content integration
 on:
   push:
-    paths: ['balance-v101.js','polish-v103.js','content-v110.js','performance-v111.js','battle-v112.js','raid-v113.js','.github/workflows/game-v103.yml']
+    paths: ['balance-v101.js','polish-v103.js','content-v110.js','performance-v111.js','battle-v112.js','raid-v113.js','pass-v114.js','.github/workflows/game-v103.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - run: |
           mkdir /tmp/jian
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
-          cp balance-v101.js polish-v103.js content-v110.js performance-v111.js battle-v112.js raid-v113.js /tmp/jian/
+          cp balance-v101.js polish-v103.js content-v110.js performance-v111.js battle-v112.js raid-v113.js pass-v114.js /tmp/jian/
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
@@ -34,6 +34,8 @@ jobs:
               s=s.replace(a,"require('./battle-v112.js');"+a)
           if "require('./raid-v113.js')" not in s:
               s=s.replace(a,"require('./raid-v113.js');"+a)
+          if "require('./pass-v114.js')" not in s:
+              s=s.replace(a,"require('./pass-v114.js');"+a)
           p.write_text(s)
           PY
           node --check server.js
@@ -49,6 +51,7 @@ jobs:
           grep -q 'Performance v1.1.1 syntax passed' /tmp/start.log
           grep -q 'Battle FX v1.1.2 syntax passed' /tmp/start.log
           grep -q 'Raid access v1.1.3 syntax passed' /tmp/start.log
+          grep -q 'Pass v1.1.4 claims passed' /tmp/start.log
           ! grep -q 'AssertionError' /tmp/start.log
           node - <<'JS'
           const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
