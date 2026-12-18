@@ -13,7 +13,11 @@ jobs:
       - run: |
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
           cd /tmp/jian
-          ls *perf* *store* *battle*fx* || true
-          cat postgres-store.js pg-originstore.js
-          tail -c 16000 srvold.js
-          cat *perf*v03*.js || true
+          cat battle-fx-v025.js
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('game.html').read_text()
+          for a in ['function draw','function battle','function fx','function artSvg','requestAnimationFrame','b.effects']:
+              i=s.find(a)
+              if i>=0: print(a,s[max(0,i-100):i+5000])
+          PY
