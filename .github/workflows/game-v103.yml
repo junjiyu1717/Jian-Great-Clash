@@ -1,7 +1,7 @@
 name: Game v1.1.0 content integration
 on:
   push:
-    paths: ['balance-v101.js','polish-v103.js','content-v110.js','performance-v111.js','battle-v112.js','raid-v113.js','pass-v114.js','coop-v120.js','coop-battle-v121.js','.github/workflows/game-v103.yml']
+    paths: ['balance-v101.js','polish-v103.js','content-v110.js','performance-v111.js','battle-v112.js','raid-v113.js','pass-v114.js','coop-v120.js','coop-battle-v121.js','menu-v122.js','.github/workflows/game-v103.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - run: |
           mkdir /tmp/jian
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
-          cp balance-v101.js polish-v103.js content-v110.js performance-v111.js battle-v112.js raid-v113.js pass-v114.js coop-v120.js coop-battle-v121.js /tmp/jian/
+          cp balance-v101.js polish-v103.js content-v110.js performance-v111.js battle-v112.js raid-v113.js pass-v114.js coop-v120.js coop-battle-v121.js menu-v122.js /tmp/jian/
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
@@ -40,6 +40,8 @@ jobs:
               s=s.replace(a,"require('./coop-v120.js');"+a)
           if "require('./coop-battle-v121.js')" not in s:
               s=s.replace(a,"require('./coop-battle-v121.js');"+a)
+          if "require('./menu-v122.js')" not in s:
+              s=s.replace(a,"require('./menu-v122.js');"+a)
           p.write_text(s)
           PY
           node --check server.js
@@ -58,6 +60,7 @@ jobs:
           grep -q 'Pass v1.1.4 claims passed' /tmp/start.log
           grep -q 'Coop lobby v1.2.0 syntax passed' /tmp/start.log
           grep -q 'Coop practice v1.2.1 syntax passed' /tmp/start.log
+          grep -q 'Menu v1.2.2 syntax passed' /tmp/start.log
           ! grep -q 'AssertionError' /tmp/start.log
           node - <<'JS'
           const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
