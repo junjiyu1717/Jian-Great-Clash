@@ -1,7 +1,7 @@
-name: Game v1.0.3
+name: Game v1.1.0 content integration
 on:
   push:
-    paths: ['balance-v101.js','polish-v103.js','.github/workflows/game-v103.yml']
+    paths: ['balance-v101.js','polish-v103.js','content-v110.js','.github/workflows/game-v103.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
       - run: |
           mkdir /tmp/jian
           unzip -q Jian_Render_Upload.zip -d /tmp/jian
-          cp balance-v101.js polish-v103.js /tmp/jian/
+          cp balance-v101.js polish-v103.js content-v110.js /tmp/jian/
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
@@ -26,11 +26,14 @@ jobs:
           assert a in s
           if "require('./balance-v101.js')" not in s:
               s=s.replace(a,"require('./balance-v101.js');require('./polish-v103.js');"+a)
+          if "require('./content-v110.js')" not in s:
+              s=s.replace(a,"require('./content-v110.js');"+a)
           p.write_text(s)
           PY
           node --check server.js
           node --check balance-v101.js
           node --check polish-v103.js
+          node --check content-v110.js
           zip -q -r /tmp/jian-v103.zip .
           npm install --omit=dev --ignore-scripts
           timeout 90 env PGHOST=invalid PGUSER=invalid PGPASSWORD=invalid node server.js > /tmp/start.log 2>&1 || true
@@ -39,7 +42,7 @@ jobs:
           ! grep -q 'AssertionError' /tmp/start.log
           node - <<'JS'
           const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
-          assert(d.balanceV101);
+          assert(d.balanceV101);assert(d.contentV110);assert.equal(d.stages.length,1150);assert.equal(new Set(d.stages.map(s=>s.id)).size,d.stages.length);assert.equal(new Set(d.characters.map(c=>c.id)).size,d.characters.length);
           for(const id of ['S0001','S0002','S0003','S0004','S0005','S0010']){
             const m=G.battle(G.fresh(),id,123);
             while(!m.b.result&&m.b.tick<27000){if(m.b.tick%15===0){for(const x of ['J002','J003','J001'])m.cmd('spawn',x);if(m.b.cannon>=1)m.cmd('cannon')}m.step()}
@@ -51,4 +54,4 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Jian_Render_Upload.zip
-          git diff --cached --quiet || (git commit -m 'Package tested game v1.0.3' && git push)
+          git diff --cached --quiet || (git commit -m 'Package tested game v1.1.0' && git push)
