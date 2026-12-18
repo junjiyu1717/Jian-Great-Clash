@@ -1,0 +1,57 @@
+name: Verify and package AdMob server
+on:
+  push:
+    paths: ['.github/workflows/admob-package.yml','admob-*.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check admob-verify.js
+          node --check admob-install.js
+          node <<'JS'
+          const assert=require('node:assert/strict'),R=require('./admob-reward');
+          let db={users:{u:{id:'u',p:{stones:0}}}};
+          const now=Date.parse('2026-12-18T01:00:00Z');
+          for(let i=0;i<4;i++){
+            const token=R.issue(db,db.users.u,now).token;
+            const e={token,transaction:'test'+i};
+            assert.equal(R.grant(db,e,now).granted,50);
+            db=JSON.parse(JSON.stringify(db));
+            assert.equal(R.grant(db,e,now).duplicate,true);
+          }
+          assert.equal(db.users.u.p.stones,200);
+          assert.throws(()=>R.issue(db,db.users.u,now));
+          assert.ok(R.issue(db,db.users.u,now+86400000).token);
+          console.log('Reward ledger serialization, duplicate and daily cap checks passed');
+          JS
+          mkdir /tmp/jian
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cp admob-*.js /tmp/jian/
+          cd /tmp/jian
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('server.js')
+          s=p.read_text()
+          a="require('./srvold.js')"
+          assert a in s
+          if "require('./admob-install.js')" not in s:
+              s=s.replace(a,"require('./admob-install.js');"+a)
+          p.write_text(s)
+          PY
+          node admob-install.js
+          node --check srvold.js
+          node --check server.js
+          zip -q -r "$GITHUB_WORKSPACE/Jian_Render_Upload.zip" .
+          cd "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Jian_Render_Upload.zip
+          git diff --cached --quiet || (git commit -m 'Package tested AdMob server routes' && git push)
