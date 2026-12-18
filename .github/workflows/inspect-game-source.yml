@@ -1,0 +1,22 @@
+name: Inspect game source
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-game-source.yml'
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/jian-source
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian-source
+          find /tmp/jian-source -maxdepth 2 -type f | head -100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-engine-source
+          path: |
+            /tmp/jian-source/**/engine.js
+            /tmp/jian-source/**/game.html
+            /tmp/jian-source/**/data.json
