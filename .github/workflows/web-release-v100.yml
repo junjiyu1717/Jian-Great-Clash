@@ -19,6 +19,39 @@ jobs:
           cp web-release-v100.js /tmp/jian/
           cd /tmp/jian
           node --check web-release-v100.js
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('srvold.js')
+          s=p.read_text()
+          a="if(r==='admob/ssv'&&req.method==='GET'){const event=await require('./admob-verify').verify(req.url.split('?')[1]||'');return respond(res,200,require('./admob-reward').grant(db,event))}let u=usr(req);if(r==='admob/token'&&req.method==='POST')return respond(res,200,require('./admob-reward').issue(db,u));"
+          if a in s:
+              s=s.replace(a,'let u=usr(req);')
+          assert "r==='admob/ssv'" not in s
+          p.write_text(s)
+          p=Path('server.js')
+          p.write_text(p.read_text().replace("require('./admob-install.js');",""))
+          PY
+          node web-release-v100.js
+          npm install --omit=dev --ignore-scripts
+          timeout 90 env PGHOST=invalid PGUSER=invalid PGPASSWORD=invalid node server.js > /tmp/jian-start.log 2>&1 || true
+          cat /tmp/jian-start.log
+          grep -q 'Database configuration incomplete' /tmp/jian-start.log
+          ! grep -q 'AssertionError' /tmp/jian-start.log
+          cd "$GITHUB_WORKSPACE"
+          rm -rf /tmp/jian
+          mkdir /tmp/jian
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cd /tmp/jian
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('srvold.js')
+          s=p.read_text()
+          a="if(r==='admob/ssv'&&req.method==='GET'){const event=await require('./admob-verify').verify(req.url.split('?')[1]||'');return respond(res,200,require('./admob-reward').grant(db,event))}let u=usr(req);if(r==='admob/token'&&req.method==='POST')return respond(res,200,require('./admob-reward').issue(db,u));"
+          p.write_text(s.replace(a,'let u=usr(req);'))
+          p=Path('server.js')
+          p.write_text(p.read_text().replace("require('./admob-install.js');",""))
+          PY
+          cp "$GITHUB_WORKSPACE/web-release-v100.js" .
           node web-release-v100.js
           node --check srvold.js
           grep -q 'v1.0.0' release.html
