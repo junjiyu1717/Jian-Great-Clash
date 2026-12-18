@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/storage-v032.yml'
+      - 'storage-install-v032.js'
   workflow_dispatch:
 permissions:
   contents: write
