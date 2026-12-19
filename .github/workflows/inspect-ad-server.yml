@@ -11,19 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          unzip -q Jian_Render_Upload.zip -d /tmp/jian
+          cd /tmp/jian
           python - <<'PY'
-          import zipfile,json,collections
           from pathlib import Path
-          for p in Path('.').glob('*.zip'):
-              with zipfile.ZipFile(p) as z:
-                  print(p, z.namelist()[:25])
-                  for n in z.namelist():
-                      if n.endswith('data.json'):
-                          d=json.loads(z.read(n))
-                          es=d.get('enemies',[]); ss=d.get('stages',[])
-                          ids={e['id'] for e in es}
-                          used=collections.Counter(w['enemyId'] for s in ss for w in s.get('waves',[]))
-                          print('enemies',len(es),'stages',len(ss),'used',len(used),'missing',list(set(used)-ids),'unused',list(ids-set(used)))
-                          print('roster',[(e['id'],e['name']) for e in es])
-                          print('sample waves',[(s['id'],[(w['enemyId'],w.get('enemyName')) for w in s.get('waves',[])]) for s in ss[:5]])
+          import re
+          for p in Path('.').glob('*'):
+              if p.suffix not in ['.js','.html']:continue
+              s=p.read_text()
+              for m in list(re.finditer(r'적 도감|적 캐릭터 도감|enemyArt|enemySvg|enemyCatalog|enemyDex|drawEnemy',s,re.I))[:8]:
+                  print(p.name,s[max(0,m.start()-250):m.start()+1000])
           PY
