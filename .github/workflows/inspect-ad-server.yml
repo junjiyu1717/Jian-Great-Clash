@@ -15,11 +15,10 @@ jobs:
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
-          for p in Path('.').glob('*.js'):
-              if any(x in p.name for x in ['liveops','loading','performance','ops-player']):
-                  print(p.name, p.read_text()[:26000])
           s=Path('game.html').read_text()
-          for a in ['async function api','async function action','async function boot','function render','출석']:
-              i=s.find(a);print(a,s[max(0,i-300):i+3500] if i>=0 else 'missing')
+          for a in ['function drawEnemy','function paint','function enemySvg','function artSvg']:
+              i=s.find(a);print(a,s[i:i+5500] if i>=0 else 'missing')
+          for p in Path('.').glob('*.js'):
+              if 'art' in p.name or 'enemy' in p.name:
+                  print(p.name,p.read_text()[:14000])
           PY
-          ls *ops* *score* *energy*
