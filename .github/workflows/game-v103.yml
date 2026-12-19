@@ -67,6 +67,9 @@ jobs:
           grep -q 'Coop practice v1.2.1 syntax passed' /tmp/start.log
           grep -q 'Menu v1.2.2 syntax passed' /tmp/start.log
           grep -q 'Coop UI v1.2.3 syntax passed' /tmp/start.log
+          grep -q 'Guild v141 route syntax passed' /tmp/start.log
+          grep -q 'Challenge v142 engine checks passed' /tmp/start.log
+          grep -q 'Instinct and tutorial v140 passed' /tmp/start.log
           ! grep -q 'AssertionError' /tmp/start.log
           node - <<'JS'
           const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
