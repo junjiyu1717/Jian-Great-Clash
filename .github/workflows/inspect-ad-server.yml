@@ -15,10 +15,8 @@ jobs:
           cd /tmp/jian
           python - <<'PY'
           from pathlib import Path
-          import re
-          for p in Path('.').glob('*'):
-              if p.suffix not in ['.js','.html']:continue
-              s=p.read_text()
-              for m in list(re.finditer(r'적 도감|적 캐릭터 도감|enemyArt|enemySvg|enemyCatalog|enemyDex|drawEnemy',s,re.I))[:8]:
-                  print(p.name,s[max(0,m.start()-250):m.start()+1000])
+          for file,keys in [('srvold.js',["r==='battle/finish'","r==='battle/start'","let u=usr(req)","function profile","function usr"]),('engine.js',['function fresh','function apply','function battle','function reward','function unlocked','function spawn']),('game.html',['function render','function action','function finish','function go'])]:
+              s=Path(file).read_text()
+              for k in keys:
+                  i=s.find(k);print(file,k,s[max(0,i-100):i+3500] if i>=0 else 'missing')
           PY
