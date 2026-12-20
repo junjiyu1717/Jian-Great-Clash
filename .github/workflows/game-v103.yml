@@ -92,6 +92,17 @@ jobs:
             assert.equal(m.b.result,'win',id);
           }
           JS
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          for p in Path(".").glob("*.js"):
+              if p.name in ["engine.js","data.js"]: continue
+              for m in re.finditer(r"chapter|세계 대격돌|regionNumber",p.read_text(errors="replace")):
+                  if p.name not in ["content-v110.js"]: print(p.name, p.read_text(errors="replace")[max(0,m.start()-100):m.start()+160])
+          h=Path("game.html").read_text()
+          h=re.sub(r"(?s)(?:const|let|var)\s+GAME_DATA\s*=\s*\{.*?\};", "", h)
+          for m in re.finditer(r"chapter|regionNumber|세계 대격돌",h): print("game.html",h[max(0,m.start()-160):m.start()+240])
+          PY
           cd "$GITHUB_WORKSPACE"
           cp /tmp/jian-v103.zip Jian_Render_Upload.zip
           git config user.name 'github-actions[bot]'
