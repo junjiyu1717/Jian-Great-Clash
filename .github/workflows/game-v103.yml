@@ -74,6 +74,18 @@ jobs:
           node - <<'JS'
           const assert=require('assert/strict'),d=require('./data.json'),G=require('./engine.js')(d);
           assert(d.balanceV101);assert(d.contentV110);assert.equal(d.stages.length,1204);assert.equal(d.characters.length,400);assert(d.contentV200);assert.equal(new Set(d.stages.map(s=>s.id)).size,d.stages.length);assert.equal(new Set(d.characters.map(c=>c.id)).size,d.characters.length);
+          for(const chapter of [9,10]){
+            const stages=d.stages.filter(s=>s.mode==='story'&&s.chapter===chapter);
+            assert.equal(stages.length,chapter===9?100:50);
+            for(const st of stages){
+              const prev=st.unlock.previousStageId;
+              assert(G.S[prev]);assert(st.enemyBaseHp>0);assert(st.energy>0);
+              assert(st.reward.gold>=0&&st.reward.xp>=0);
+              assert(st.waves.every(w=>G.E[w.enemyId]&&w.hpMultiplier>0&&w.attackMultiplier>0));
+              const p=G.fresh();assert(!G.unlocked(p,st));
+              const m=G.battle(p,st.id,123);assert.equal(m.b.stage.id,st.id);
+            }
+          }
           for(const id of ['S0001','S0002','S0003','S0004','S0005','S0010']){
             const m=G.battle(G.fresh(),id,123);
             while(!m.b.result&&m.b.tick<27000){if(m.b.tick%15===0){for(const x of ['J002','J003','J001'])m.cmd('spawn',x);if(m.b.cannon>=1)m.cmd('cannon')}m.step()}
