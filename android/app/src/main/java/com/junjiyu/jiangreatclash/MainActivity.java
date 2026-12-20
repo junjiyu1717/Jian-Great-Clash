@@ -8,7 +8,7 @@ public class MainActivity extends Activity {
  // Production IDs registered in AdMob. Keep test mode enabled until release review and server reward verification.
  private static final boolean TEST_ADS=true;
  private static final String BANNER_ID=TEST_ADS?"ca-app-pub-3940256099942544/6300978111":"ca-app-pub-7600621354336359/1667614815";
- private static final String REWARD_ID=TEST_ADS?"ca-app-pub-3940256099942544/5224354917":"ca-app-pub-7600621354336359/7414765518";
+ private static final String REWARD_ID=TEST_ADS?"ca-app-pub-3940256099942544/5224354917":"ca-app-pub-7600621354336359/4707715276";
  private static final String INTERSTITIAL_ID=TEST_ADS?"ca-app-pub-3940256099942544/1033173712":"ca-app-pub-7600621354336359/2443997094";
  private boolean bannerLoaded=false; private FrameLayout frame; private AdView banner; private RewardedAd reward; private InterstitialAd interstitial; private Button rewardButton; private boolean showing=false;
  private int testCount(){String day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();return getPreferences(0).getInt("test_ads_"+day,0);}
